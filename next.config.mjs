@@ -18,7 +18,8 @@ const csp = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // The connect form redirects to Strava's OAuth page, and browsers check form-action on redirects too.
+  "form-action 'self' https://www.strava.com",
 ].join("; ");
 
 const nextConfig = {
