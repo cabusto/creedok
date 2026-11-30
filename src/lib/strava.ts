@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { isDefaultName, nameAt, withAttribution } from "./rename";
+import { nameAt, renamedDescription } from "./rename";
 import { NAMES } from "@/names";
 
 const STRAVA = "https://www.strava.com";
@@ -30,8 +30,12 @@ async function accessTokenFor(athleteId: number): Promise<string | null> {
   return t.access_token;
 }
 
-export async function renameIfDefault(athleteId: number, activityId: number) {
+// onlyIfKeeping: the event was a title change, which only matters to athletes who asked us to move other apps' names.
+export async function renameActivity(athleteId: number, activityId: number, onlyIfKeeping = false) {
   if (!NAMES.length) return;
+  const sql = db();
+  const [athlete] = await sql`select next_name, keep_other_names from athletes where id = ${athleteId}`;
+  if (!athlete || (onlyIfKeeping && !athlete.keep_other_names)) return;
   const token = await accessTokenFor(athleteId);
   if (!token) return;
   const url = `${STRAVA}/api/v3/activities/${activityId}`;
@@ -40,16 +44,16 @@ export async function renameIfDefault(athleteId: number, activityId: number) {
   const get = await fetch(url, { headers });
   if (!get.ok) throw new Error(`Strava activity fetch failed: ${get.status}`);
   const { name, description } = await get.json();
-  if (!isDefaultName(name)) return; // athlete named it themselves
+  const newDescription = renamedDescription(name, description, athlete.keep_other_names, NAMES);
+  if (newDescription === null) return; // athlete named it themselves, or it's already a lyric
 
-  const sql = db();
-  const [{ next_name }] = await sql`select next_name from athletes where id = ${athleteId}`;
+  const { next_name } = athlete;
   const newName = nameAt(NAMES, next_name)!;
 
   const put = await fetch(url, {
     method: "PUT",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ name: newName, description: withAttribution(description) }),
+    body: JSON.stringify({ name: newName, description: newDescription }),
   });
   if (!put.ok) throw new Error(`Strava rename failed: ${put.status}`);
   // Advance only after a successful rename so a failed one doesn't skip a line.
