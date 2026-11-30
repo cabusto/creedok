@@ -1,19 +1,20 @@
 # Creedok
 
-Live at https://creedok.netlify.app. Renames Strava activities that still have their default name ("Morning Run", "Lunch Ride"…) to a Creed lyric. Activities you name yourself are left alone.
+Live at https://creedok.netlify.app. Renames Strava activities that still have their default name ("Morning Run", "Lunch Ride"…) to a Creed lyric. Activities you name yourself are left alone, unless you tick **Creed lyrics on everything** when you connect.
 
 ## How it works
 
-1. An athlete clicks **Connect with Strava** (`/api/auth/start` → Strava OAuth → `/api/auth/callback`). Their tokens go into a Postgres `athletes` table.
-2. Strava sends every new activity to `/api/webhook`. If the name is a Strava default, Creedok picks a name from [`src/names.ts`](src/names.ts) and updates the activity.
-3. When an athlete revokes Creedok in Strava, the webhook deletes their row.
+1. An athlete clicks **Connect with Strava** (`/api/auth/start` → Strava OAuth → `/api/auth/callback`), optionally ticking **Creed lyrics on everything**. Their tokens and that choice (`keep_other_names`) go into a Postgres `athletes` table, and they land on `/connected`, which says whether they're new or updated their setting. To change the setting, they connect again.
+2. Strava sends every new activity to `/api/webhook`. If the name is a Strava default, Creedok picks the athlete's next name from [`src/names.ts`](src/names.ts) and updates the activity.
+3. With **Creed lyrics on everything** on, any other name is moved to the top of the description and replaced with a lyric too, both on upload and when the title changes later (another app or the athlete renaming it). Titles that are already lyrics are skipped, so Creedok's own rename doesn't loop.
+4. When an athlete revokes Creedok in Strava, the webhook deletes their row.
 
 **Add the lyric(s) to `src/names.ts` yourself.** While the list is empty, nothing gets renamed.
 
 ## Setup
 
 1. **Strava app** (strava.com/settings/api): set *Authorization Callback Domain* to your site's domain (`localhost` for dev).
-2. **Database:** create a Postgres database (Neon works with the bundled driver) and run `schema.sql`.
+2. **Database:** create a Postgres database (Neon works with the bundled driver) and run `schema.sql`. It's safe to run again on an existing database; the `alter table` lines at the end add newer columns.
 3. **Env vars:** copy `.env.example` to `.env.local` for dev, and set the same vars in Netlify for prod.
 4. **Deploy** to Netlify (the `netlify.toml` is ready), then create the webhook subscription once:
 
