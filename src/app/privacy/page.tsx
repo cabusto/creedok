@@ -13,6 +13,7 @@ export default function Privacy() {
       <h2>What we collect</h2>
       <p>
         When you connect Strava, Strava sends us your athlete ID and an access token and a refresh token.
+        We also store one setting: whether you asked us to move names set by other apps into the description.
         That is all we store. We don&rsquo;t store your activities, location, name, email or anything else from your profile.
       </p>
 

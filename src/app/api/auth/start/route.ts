@@ -13,6 +13,9 @@ export function GET(req: NextRequest) {
     state,
   }).toString();
   const res = NextResponse.redirect(url);
-  res.cookies.set("oauth_state", state, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 600, path: "/" });
+  const cookie = { httpOnly: true, secure: true, sameSite: "lax", maxAge: 600, path: "/" } as const;
+  res.cookies.set("oauth_state", state, cookie);
+  // The connect form's checkbox; carried to the callback, which saves it.
+  res.cookies.set("keep_other_names", req.nextUrl.searchParams.get("keep") === "1" ? "1" : "0", cookie);
   return res;
 }

@@ -4,8 +4,10 @@ create table if not exists athletes (
   refresh_token text not null,
   expires_at bigint not null,       -- unix seconds
   created_at timestamptz not null default now(),
-  next_name integer not null default 0 -- index into NAMES for this athlete's next rename
+  next_name integer not null default 0, -- index into NAMES for this athlete's next rename
+  keep_other_names boolean not null default false -- move names other apps set into the description
 );
 
 -- Existing databases:
 alter table athletes add column if not exists next_name integer not null default 0;
+alter table athletes add column if not exists keep_other_names boolean not null default false;
