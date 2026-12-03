@@ -13,9 +13,10 @@ export function GET(req: NextRequest) {
 
 // shortcut: renames inline; Strava wants a reply within 2s and retries otherwise (a retry is harmless,
 // the name is now a lyric). Move to a background job if renames start timing out.
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ key: string }> }) {
   // Strava doesn't sign events; the key in the registered callback_url proves the sender (athlete IDs are public).
-  if (req.nextUrl.searchParams.get("key") !== process.env.STRAVA_VERIFY_TOKEN) return new Response("Forbidden", { status: 403 });
+  // It's a path segment, not ?key=, because Strava appends its own query when verifying the URL.
+  if ((await params).key !== process.env.STRAVA_VERIFY_TOKEN) return new Response("Forbidden", { status: 403 });
   const e = await req.json();
   if (e.object_type === "activity" && e.aspect_type === "create") {
     await renameActivity(e.owner_id, e.object_id);

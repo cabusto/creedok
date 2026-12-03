@@ -14,8 +14,15 @@ export const withAttribution = (description: string | null | undefined) => {
   return d ? `${d}\n\n${ATTRIBUTION}` : ATTRIBUTION;
 };
 
-// Each athlete walks the list top to bottom, then starts over.
+// Each athlete walks a song top to bottom; `i` can run past the end (older rows counted up forever), so it wraps.
 export const nameAt = (names: string[], i: number) => (names.length ? names[i % names.length] : null);
+
+// Where an athlete goes after a rename: the next line, or line 0 of a random different song once this one is done.
+export const advance = (songs: string[][], song: number, line: number, rand = Math.random) => {
+  const n = songs.length, s = song % n, l = line % songs[s].length;
+  if (l + 1 < songs[s].length) return { song: s, line: l + 1 };
+  return { song: n > 1 ? (s + 1 + Math.floor(rand() * (n - 1))) % n : s, line: 0 };
+};
 
 // Puts another app's name on the description's first line, once, above whatever was there.
 export const withMovedName = (name: string, description: string | null | undefined) => {
