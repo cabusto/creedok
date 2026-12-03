@@ -1,6 +1,8 @@
-// Paste the lyrics between the backticks exactly as written. Each non-blank line becomes one
-// activity name, used in order; blank lines (stanza breaks) are skipped. Nothing gets renamed while this is empty.
-const LYRICS = `Please come now, I think I'm falling, I'm holding on to all I think is safe
+// One entry per song: paste each song's lyrics between its own backticks exactly as written.
+// Each non-blank line becomes one activity name, used in order; blank lines (stanza breaks) are skipped.
+// When an athlete reaches the end of a song, they move to a different one at random.
+// Add new songs to the end only: athletes are saved as a position in this list. Nothing gets renamed while it's empty.
+export const SONGS = [`Please come now, I think I'm falling, I'm holding on to all I think is safe
 It seems I found the road to nowhere and I'm trying to escape
 I yelled back when I heard thunder, but I'm down to one last breath
 And with it, let me say, let me say
@@ -41,6 +43,9 @@ I'm so far down
 
 Please come now, I think I'm falling
 I'm holding on to all I think is safe
-`;
+`,
+  // `Next song's lyrics here`,
+].map((s) => s.split("\n").map((l) => l.trim()).filter(Boolean)).filter((s) => s.length);
 
-export const NAMES = LYRICS.split("\n").map((l) => l.trim()).filter(Boolean);
+// Every lyric from every song, so a line from an athlete's previous song still counts as ours.
+export const NAMES = SONGS.flat();

@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { nameAt, renamedDescription } from "./rename";
-import { NAMES } from "@/names";
+import { advance, nameAt, renamedDescription } from "./rename";
+import { NAMES, SONGS } from "@/names";
 
 const STRAVA = "https://www.strava.com";
 
@@ -34,7 +34,7 @@ async function accessTokenFor(athleteId: number): Promise<string | null> {
 export async function renameActivity(athleteId: number, activityId: number, onlyIfKeeping = false) {
   if (!NAMES.length) return;
   const sql = db();
-  const [athlete] = await sql`select next_name, keep_other_names from athletes where id = ${athleteId}`;
+  const [athlete] = await sql`select next_name, song, keep_other_names from athletes where id = ${athleteId}`;
   if (!athlete || (onlyIfKeeping && !athlete.keep_other_names)) return;
   const token = await accessTokenFor(athleteId);
   if (!token) return;
@@ -47,8 +47,8 @@ export async function renameActivity(athleteId: number, activityId: number, only
   const newDescription = renamedDescription(name, description, athlete.keep_other_names, NAMES);
   if (newDescription === null) return; // athlete named it themselves, or it's already a lyric
 
-  const { next_name } = athlete;
-  const newName = nameAt(NAMES, next_name)!;
+  const { next_name, song } = athlete;
+  const newName = nameAt(SONGS[song % SONGS.length], next_name)!;
 
   const put = await fetch(url, {
     method: "PUT",
@@ -57,5 +57,6 @@ export async function renameActivity(athleteId: number, activityId: number, only
   });
   if (!put.ok) throw new Error(`Strava rename failed: ${put.status}`);
   // Advance only after a successful rename so a failed one doesn't skip a line.
-  await sql`update athletes set next_name = ${next_name + 1} where id = ${athleteId}`;
+  const next = advance(SONGS, song, next_name);
+  await sql`update athletes set next_name = ${next.line}, song = ${next.song} where id = ${athleteId}`;
 }
